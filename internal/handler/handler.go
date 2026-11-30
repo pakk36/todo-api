@@ -2,8 +2,10 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -25,6 +27,14 @@ type Handler struct {
 
 func NewHandler(store TaskStore) *Handler {
 	return &Handler{store: store}
+}
+
+func ParseID(r *http.Request) (int, error) {
+	id, convErr := strconv.Atoi(chi.URLParam(r, "id"))
+	if convErr != nil || id < 1 {
+		return 0, task.ErrInvalidID
+	}
+	return id, nil
 }
 
 func (h *Handler) health(w http.ResponseWriter, r *http.Request) {
@@ -65,6 +75,30 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Internal error : %v", listErr)
 		return
 	}
+	httpx.WriteJSON(w, http.StatusOK, result)
+}
+
+func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
+	id, convErr := strconv.Atoi(chi.URLParam(r, "id"))
+	if convErr != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid id")
+		log.Printf("Invalid id : %v", convErr)
+		return
+	}
+
+	result, getErr := h.store.Get(id)
+
+	if errors.Is(getErr, task.ErrNotFound) {
+		httpx.WriteError(w, http.StatusNotFound, "task not found")
+		log.Printf("Task not found : %v", getErr)
+		return
+	}
+	if getErr != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "internal error")
+		log.Printf("internal error : %v", getErr)
+		return
+	}
+
 	httpx.WriteJSON(w, http.StatusOK, result)
 }
 
