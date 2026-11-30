@@ -58,9 +58,22 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusCreated, created)
 }
 
+func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
+	var result []task.Task
+	result, listErr := h.store.List()
+	if listErr != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "list of tasks not found")
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, result)
+}
+
 func (h *Handler) Routes() http.Handler {
 	r := chi.NewRouter()
+
 	r.Get("/health", h.health)
 	r.Post("/tasks", h.create)
+	r.Get("/tasks", h.get)
+
 	return r
 }
