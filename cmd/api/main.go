@@ -4,24 +4,12 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/go-chi/chi/v5"
+	"github.com/pakk36/todo-api/internal/handler"
+	"github.com/pakk36/todo-api/internal/task"
 )
 
-type Server struct {
-	Hi string
-}
-
-func (s *Server) Hello(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusOK)
-}
-
-func (s *Server) routes() *chi.Mux {
-	cas := chi.NewRouter()
-	cas.HandleFunc("GET /health", s.Hello)
-	return cas
-}
-
 func main() {
-	server := Server{Hi: "Hello"}
-	log.Fatal(http.ListenAndServe(":8080", server.routes()))
+	store := task.NewStore()
+	h := handler.NewHandler(store)
+	log.Fatal(http.ListenAndServe(":8080", h.Routes()))
 }
