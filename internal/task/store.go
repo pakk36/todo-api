@@ -23,11 +23,11 @@ type Patch struct {
 }
 
 type Task struct {
-	Title       string
-	Description string
-	Completed   bool
-	Date        time.Time
-	Id          int
+	Title       string    `json:"title"`
+	Description string    `json:"descrition"`
+	Completed   bool      `json:"completed"`
+	Date        time.Time `json:"date"`
+	Id          int       `json:"id"`
 }
 
 func NewStore() *Store {
