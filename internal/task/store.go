@@ -9,6 +9,7 @@ import (
 )
 
 var ErrNotFound = errors.New("task not found")
+var ErrInvalidID = errors.New("invalid id")
 
 type Store struct {
 	tasks  map[int]Task
