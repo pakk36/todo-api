@@ -52,17 +52,17 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	created, createErr := h.store.Create(task.Task{Title: in.Title, Description: in.Description})
 	if createErr != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "internal error")
-		log.Printf("Internal Server Error : %v", createErr)
+		log.Printf("Internal server error : %v", createErr)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusCreated, created)
 }
 
-func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
-	var result []task.Task
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	result, listErr := h.store.List()
 	if listErr != nil {
-		httpx.WriteError(w, http.StatusInternalServerError, "list of tasks not found")
+		httpx.WriteError(w, http.StatusInternalServerError, "internal error")
+		log.Printf("Internal error : %v", listErr)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, result)
@@ -73,7 +73,7 @@ func (h *Handler) Routes() http.Handler {
 
 	r.Get("/health", h.health)
 	r.Post("/tasks", h.create)
-	r.Get("/tasks", h.get)
+	r.Get("/tasks", h.list)
 
 	return r
 }
