@@ -14,7 +14,7 @@ type Server struct {
 func (s *Server) Hello(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
- 
+
 func (s *Server) routes() *chi.Mux {
 	cas := chi.NewRouter()
 	cas.HandleFunc("GET /health", s.Hello)
