@@ -102,12 +102,33 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, result)
 }
 
+func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
+	id, convErr := ParseID(r)
+	if convErr != nil {
+		log.Printf("Invalid ID : %v", convErr)
+	}
+	delErr := h.store.Delete(id)
+	if errors.Is(delErr, task.ErrNotFound) {
+		httpx.WriteError(w, http.StatusNotFound, "task not found")
+		log.Printf("Task not found : %v", delErr)
+		return
+	}
+	if delErr != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "internal error")
+		log.Printf("internal error : %v", delErr)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (h *Handler) Routes() http.Handler {
 	r := chi.NewRouter()
 
 	r.Get("/health", h.health)
 	r.Post("/tasks", h.create)
 	r.Get("/tasks", h.list)
+	r.Get("/task/{id}", h.get)
 
 	return r
 }
