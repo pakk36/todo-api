@@ -18,14 +18,14 @@ type Store struct {
 }
 
 type Patch struct {
-	Title       *string
-	Description *string
-	Completed   *bool
+	Title       *string `json:"title"`
+	Description *string `json:"description"`
+	Completed   *bool   `json:"completed"`
 }
 
 type Task struct {
 	Title       string    `json:"title"`
-	Description string    `json:"descrition"`
+	Description string    `json:"description"`
 	Completed   bool      `json:"completed"`
 	Date        time.Time `json:"date"`
 	Id          int       `json:"id"`

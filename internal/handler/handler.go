@@ -124,8 +124,39 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
+	id, convErr := ParseID(r)
+	if convErr != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid id")
+		log.Printf("Invalid ID : %v", convErr)
+		return
+	}
+	patch := task.Patch{}
+	decErr := json.NewDecoder(r.Body).Decode(&patch)
+	if decErr != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "bad request")
+		return
+	}
 
-	
+	if patch.Title != nil && strings.TrimSpace(*patch.Title) == "" {
+		httpx.WriteError(w, http.StatusBadRequest, "title must not be empty")
+		return
+	}
+
+	updated, patchErr := h.store.Update(id, patch)
+	if errors.Is(patchErr, task.ErrNotFound) {
+		httpx.WriteError(w, http.StatusNotFound, "task not found")
+		return
+	}
+	if patchErr != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "internal error")
+		log.Printf("internal error : %v", patchErr)
+		return
+	}
+
+	httpx.WriteJSON(w, http.StatusOK, updated)
+}
+
 func (h *Handler) Routes() http.Handler {
 	r := chi.NewRouter()
 
@@ -134,6 +165,7 @@ func (h *Handler) Routes() http.Handler {
 	r.Get("/tasks", h.list)
 	r.Get("/task/{id}", h.get)
 	r.Delete("/task/{id}", h.delete)
+	r.Patch("/tasks/{id}", h.patch)
 
 	return r
 }
