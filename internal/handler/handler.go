@@ -105,7 +105,9 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 	id, convErr := ParseID(r)
 	if convErr != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid id")
 		log.Printf("Invalid ID : %v", convErr)
+		return
 	}
 	delErr := h.store.Delete(id)
 	if errors.Is(delErr, task.ErrNotFound) {
@@ -122,6 +124,8 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+
+	
 func (h *Handler) Routes() http.Handler {
 	r := chi.NewRouter()
 
@@ -129,6 +133,7 @@ func (h *Handler) Routes() http.Handler {
 	r.Post("/tasks", h.create)
 	r.Get("/tasks", h.list)
 	r.Get("/task/{id}", h.get)
+	r.Delete("/task/{id}", h.delete)
 
 	return r
 }
