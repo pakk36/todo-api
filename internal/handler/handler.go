@@ -37,6 +37,16 @@ func ParseID(r *http.Request) (int, error) {
 	return id, nil
 }
 
+func writeStoreError(w http.ResponseWriter, err error) {
+	if errors.Is(err, task.ErrNotFound) {
+		httpx.WriteError(w, http.StatusNotFound, "task not found")
+		log.Printf("Task not found : %v", err)
+		return
+	}
+	httpx.WriteError(w, http.StatusInternalServerError, "internal error")
+	log.Printf("Internal server error : %v", err)
+}
+
 func (h *Handler) health(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
@@ -61,10 +71,10 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 
 	created, createErr := h.store.Create(task.Task{Title: in.Title, Description: in.Description})
 	if createErr != nil {
-		httpx.WriteError(w, http.StatusInternalServerError, "internal error")
-		log.Printf("Internal server error : %v", createErr)
+		writeStoreError(w, createErr)
 		return
 	}
+
 	httpx.WriteJSON(w, http.StatusCreated, created)
 }
 
@@ -79,7 +89,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
-	id, convErr := strconv.Atoi(chi.URLParam(r, "id"))
+	id, convErr := ParseID(r)
 	if convErr != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid id")
 		log.Printf("Invalid id : %v", convErr)
@@ -87,18 +97,10 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	}
 
 	result, getErr := h.store.Get(id)
-
-	if errors.Is(getErr, task.ErrNotFound) {
-		httpx.WriteError(w, http.StatusNotFound, "task not found")
-		log.Printf("Task not found : %v", getErr)
-		return
-	}
 	if getErr != nil {
-		httpx.WriteError(w, http.StatusInternalServerError, "internal error")
-		log.Printf("internal error : %v", getErr)
+		writeStoreError(w, getErr)
 		return
 	}
-
 	httpx.WriteJSON(w, http.StatusOK, result)
 }
 
@@ -110,17 +112,10 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	delErr := h.store.Delete(id)
-	if errors.Is(delErr, task.ErrNotFound) {
-		httpx.WriteError(w, http.StatusNotFound, "task not found")
-		log.Printf("Task not found : %v", delErr)
-		return
-	}
 	if delErr != nil {
-		httpx.WriteError(w, http.StatusInternalServerError, "internal error")
-		log.Printf("internal error : %v", delErr)
+		writeStoreError(w, delErr)
 		return
 	}
-
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -144,13 +139,8 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	updated, patchErr := h.store.Update(id, patch)
-	if errors.Is(patchErr, task.ErrNotFound) {
-		httpx.WriteError(w, http.StatusNotFound, "task not found")
-		return
-	}
 	if patchErr != nil {
-		httpx.WriteError(w, http.StatusInternalServerError, "internal error")
-		log.Printf("internal error : %v", patchErr)
+		writeStoreError(w, patchErr)
 		return
 	}
 
@@ -163,8 +153,8 @@ func (h *Handler) Routes() http.Handler {
 	r.Get("/health", h.health)
 	r.Post("/tasks", h.create)
 	r.Get("/tasks", h.list)
-	r.Get("/task/{id}", h.get)
-	r.Delete("/task/{id}", h.delete)
+	r.Get("/tasks/{id}", h.get)
+	r.Delete("/tasks/{id}", h.delete)
 	r.Patch("/tasks/{id}", h.patch)
 
 	return r
