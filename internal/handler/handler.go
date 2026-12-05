@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 	"github.com/pakk36/todo-api/internal/httpx"
 	"github.com/pakk36/todo-api/internal/task"
 )
@@ -149,6 +150,9 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) Routes() http.Handler {
 	r := chi.NewRouter()
+
+	r.Use(middleware.Logger)
+	r.Use(middleware.Recoverer)
 
 	r.Get("/health", h.health)
 	r.Post("/tasks", h.create)
