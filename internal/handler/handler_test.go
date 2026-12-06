@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -68,5 +69,56 @@ func TestGet(t *testing.T) {
 				t.Errorf("got %d want %d", rec.Code, testcase.want)
 			}
 		})
+	}
+}
+
+func TestDelete(t *testing.T) {
+	cases := []struct {
+		name        string
+		id          string
+		want        int
+		deleteFirst bool
+	}{
+		{"valid", "1", http.StatusNoContent, false},
+		{"deleted before", "1", http.StatusNotFound, true},
+		{"not created", "999", http.StatusNotFound, false},
+		{"zero", "0", http.StatusBadRequest, false},
+		{"text", "hello", http.StatusBadRequest, false},
+		{"minus", "-1", http.StatusBadRequest, false},
+	}
+
+	for _, testcase := range cases {
+		t.Run(testcase.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodDelete, "/tasks/"+testcase.id, nil)
+			rec := httptest.NewRecorder()
+			store := task.NewStore()
+			_, crtErr := store.Create(task.Task{Title: "Test"})
+			if crtErr != nil {
+				t.Fatalf("create failed: %v", crtErr)
+			}
+
+			if testcase.deleteFirst {
+				id, convErr := strconv.Atoi(testcase.id)
+				if convErr != nil || id < 1 {
+					id = 0
+				}
+				delErr := store.Delete(id)
+				if delErr != nil {
+					t.Fatalf("delete failed: %v", delErr)
+				}
+			}
+
+			NewHandler(store).Routes().ServeHTTP(rec, req)
+			if rec.Code != testcase.want {
+				t.Errorf("got %d want %d", rec.Code, testcase.want)
+			}
+		})
+	}
+}
+
+func TestPatch(t *testing.T) {
+	cases := struct[] {
+		name string
+		
 	}
 }
