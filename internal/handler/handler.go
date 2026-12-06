@@ -7,12 +7,15 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/pakk36/todo-api/internal/httpx"
 	"github.com/pakk36/todo-api/internal/task"
 )
+
+const maxTitleLen = 100
 
 type TaskStore interface {
 	Create(t task.Task) (task.Task, error)
@@ -63,10 +66,15 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Decode Error : %v", decodeErr)
 		return
 	}
-
+	// Test cases
 	if strings.TrimSpace(in.Title) == "" {
 		httpx.WriteError(w, http.StatusBadRequest, "title is required")
 		log.Print("Format Error : Empty String")
+		return
+	}
+	if utf8.RuneCountInString(in.Title) > maxTitleLen {
+		httpx.WriteError(w, http.StatusBadRequest, "title must be smaller")
+		log.Print("Format Error : Too long Title")
 		return
 	}
 
@@ -136,6 +144,12 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 
 	if patch.Title != nil && strings.TrimSpace(*patch.Title) == "" {
 		httpx.WriteError(w, http.StatusBadRequest, "title must not be empty")
+		return
+	}
+
+	if utf8.RuneCountInString(*patch.Title) > maxTitleLen {
+		httpx.WriteError(w, http.StatusBadRequest, "title must be smaller")
+		log.Print("Format Error : Too long Title")
 		return
 	}
 
