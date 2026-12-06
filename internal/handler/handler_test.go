@@ -30,9 +30,39 @@ func TestCreate(t *testing.T) {
 
 	for _, testcase := range cases {
 		t.Run(testcase.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodPost, "/tasks", strings.NewReader(testcase.body))
+			req := httptest.NewRequest(http.MethodGet, "/tasks", strings.NewReader(testcase.body))
 			rec := httptest.NewRecorder()
 			newServer().ServeHTTP(rec, req)
+
+			if rec.Code != testcase.want {
+				t.Errorf("got %d want %d", rec.Code, testcase.want)
+			}
+		})
+	}
+}
+
+func TestGet(t *testing.T) {
+	cases := []struct {
+		name string
+		id   string
+		want int
+	}{
+		{"valid", "1", http.StatusOK},
+		{"not created", "999", http.StatusNotFound},
+		{"zero", "0", http.StatusBadRequest},
+		{"text", "hello", http.StatusBadRequest},
+		{"minus", "-1", http.StatusBadRequest},
+	}
+	store := task.NewStore()
+	_, crtErr := store.Create(task.Task{Title: "Test"})
+	if crtErr != nil {
+		t.Fatal("Create failed")
+	}
+	for _, testcase := range cases {
+		t.Run(testcase.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/tasks/"+testcase.id, nil)
+			rec := httptest.NewRecorder()
+			NewHandler(store).Routes().ServeHTTP(rec, req)
 
 			if rec.Code != testcase.want {
 				t.Errorf("got %d want %d", rec.Code, testcase.want)
