@@ -30,7 +30,7 @@ func TestCreate(t *testing.T) {
 
 	for _, testcase := range cases {
 		t.Run(testcase.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodGet, "/tasks", strings.NewReader(testcase.body))
+			req := httptest.NewRequest(http.MethodPost, "/tasks", strings.NewReader(testcase.body))
 			rec := httptest.NewRecorder()
 			newServer().ServeHTTP(rec, req)
 
