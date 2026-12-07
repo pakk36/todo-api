@@ -178,9 +178,7 @@ func TestList(t *testing.T) {
 			NewHandler(store).Routes().ServeHTTP(rec, req)
 
 			if tc.emptyList && strings.TrimSpace(rec.Body.String()) != "[]" {
-				if strings.TrimSpace(rec.Body.String()) != "[]" {
-					t.Errorf("want []")
-				}
+				t.Errorf("want [] got not []")
 			}
 
 			var got []task.Task
