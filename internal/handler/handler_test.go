@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -144,6 +145,53 @@ func TestPatch(t *testing.T) {
 				t.Fatalf("create failed: %v", crtErr)
 			}
 			NewHandler(store).Routes().ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Errorf("got %d want %d", rec.Code, tc.want)
+			}
+		})
+	}
+}
+
+func TestList(t *testing.T) {
+	cases := []struct {
+		name      string
+		want      int
+		emptyList bool
+		wantLen   int
+	}{
+		{"valid", http.StatusOK, false, 1},
+		{"empty list", http.StatusOK, true, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/tasks", nil)
+			rec := httptest.NewRecorder()
+
+			store := task.NewStore()
+			if !tc.emptyList {
+				_, crtErr := store.Create(task.Task{Title: "Test"})
+				if crtErr != nil {
+					t.Fatal("Create failed")
+				}
+
+			}
+			NewHandler(store).Routes().ServeHTTP(rec, req)
+
+			if tc.emptyList && strings.TrimSpace(rec.Body.String()) != "[]" {
+				if strings.TrimSpace(rec.Body.String()) != "[]" {
+					t.Errorf("want []")
+				}
+			}
+
+			var got []task.Task
+			if decErr := json.NewDecoder(rec.Body).Decode(&got); decErr != nil {
+				t.Fatalf("Decoder Error : %v", decErr)
+			}
+
+			if tc.wantLen != len(got) {
+				t.Errorf("got %d want %d", len(got), tc.wantLen)
+			}
+
 			if rec.Code != tc.want {
 				t.Errorf("got %d want %d", rec.Code, tc.want)
 			}
