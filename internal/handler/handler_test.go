@@ -176,7 +176,9 @@ func TestList(t *testing.T) {
 
 			}
 			NewHandler(store).Routes().ServeHTTP(rec, req)
-
+			if rec.Code != tc.want {
+				t.Errorf("got %d want %d", rec.Code, tc.want)
+			}
 			if tc.emptyList && strings.TrimSpace(rec.Body.String()) != "[]" {
 				t.Errorf("want [] got not []")
 			}
@@ -190,9 +192,6 @@ func TestList(t *testing.T) {
 				t.Errorf("got %d want %d", len(got), tc.wantLen)
 			}
 
-			if rec.Code != tc.want {
-				t.Errorf("got %d want %d", rec.Code, tc.want)
-			}
 		})
 	}
 }
