@@ -117,8 +117,36 @@ func TestDelete(t *testing.T) {
 }
 
 func TestPatch(t *testing.T) {
-	cases := struct[] {
+	cases := []struct {
 		name string
-		
+		id   string
+		body string
+		want int
+	}{
+		{"completed mark", "1", `{"completed":true}`, http.StatusOK},
+		{"no title", "1", `{"title":""}`, http.StatusBadRequest},
+		{"spaces in title", "1", `{"title":"   "}`, http.StatusBadRequest},
+		{"long title", "1", `{"title":"qwertyuiopasdfghjklzxcvbnm0123456789qwertyuiopasdfghjklzxcvbnm0123456789qwertyuiopasdfghjklzxcvbnm0123456789"}`, http.StatusBadRequest},
+		{"description change", "1", `{"description":"just some test text"}`, http.StatusOK},
+		{"invalid id zero", "0", `{"title":"Test"}`, http.StatusBadRequest},
+		{"not created", "1233", `{"completed":true}`, http.StatusNotFound},
+		{"invalid id text", "hi", `{"title":"Test"}`, http.StatusBadRequest},
+		{"invalid id minus", "-1", `{"title":"Test"}`, http.StatusBadRequest},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPatch, "/tasks/"+tc.id, strings.NewReader(tc.body))
+			rec := httptest.NewRecorder()
+			store := task.NewStore()
+			_, crtErr := store.Create(task.Task{Title: "Hello"})
+			if crtErr != nil {
+				t.Fatalf("create failed: %v", crtErr)
+			}
+			NewHandler(store).Routes().ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Errorf("got %d want %d", rec.Code, tc.want)
+			}
+		})
 	}
 }

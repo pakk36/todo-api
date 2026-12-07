@@ -141,16 +141,17 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "bad request")
 		return
 	}
+	if patch.Title != nil {
+		if strings.TrimSpace(*patch.Title) == "" {
+			httpx.WriteError(w, http.StatusBadRequest, "title must not be empty")
+			return
+		}
 
-	if patch.Title != nil && strings.TrimSpace(*patch.Title) == "" {
-		httpx.WriteError(w, http.StatusBadRequest, "title must not be empty")
-		return
-	}
-
-	if utf8.RuneCountInString(*patch.Title) > maxTitleLen {
-		httpx.WriteError(w, http.StatusBadRequest, "title must be smaller")
-		log.Print("Format Error : Too long Title")
-		return
+		if utf8.RuneCountInString(*patch.Title) > maxTitleLen {
+			httpx.WriteError(w, http.StatusBadRequest, "title must be smaller")
+			log.Print("Format Error : Too long Title")
+			return
+		}
 	}
 
 	updated, patchErr := h.store.Update(id, patch)
