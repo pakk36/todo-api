@@ -1,10 +1,13 @@
 # todo-api
 
 
-This is a REST API for to-do list written in Go,using the chi router and in-memory storage
+This is a REST API for to-do list written in Go, using the chi router and in-memory storage (for now)
 
 For now it can:
-- Create/Read/Edit/Delete tasks
+- Create
+- Edit
+- Delete
+- Read
 
 To run project:
 `go run ./cmd/api`
